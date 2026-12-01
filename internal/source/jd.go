@@ -86,5 +86,14 @@ func (j *JD) Fetch(ctx context.Context) (map[string]string, bool, error) {
 		// 库存在但未登录，属"当前不可用"，不是错误。
 		return nil, false, nil
 	}
+
+	// 京东 16.1.50 起把设备指纹从 WebView SQLite 搬到 Session Storage。
+	// SQLite 现在只有 pt_key/pt_pin/pwdt_id 三件套，必须补上指纹。
+	// SQLite 的身份值优先：session 里的字段只在 SQLite 没有时才写入。
+	for k, v := range fetchSession(ctx, j.path) {
+		if _, exists := fields[k]; !exists {
+			fields[k] = v
+		}
+	}
 	return fields, true, nil
 }
